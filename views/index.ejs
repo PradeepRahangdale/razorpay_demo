@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Razorpay Payment Demo</title>
+  </head>
+  <body>
+    <h1>Pay with Razorpay</h1>
+    Amount <input type="number" id="pay-amount" />
+    <button id="rzp-button">Pay</button>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+      document.getElementById("rzp-button").onclick = async function () {
+        var amount = document.getElementById("pay-amount").value;
+
+        const order = await fetch("/create-order", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ amount: amount }),
+        }).then((res) => res.json());
+
+        var options = {
+          key: "<%= key %>",
+          amount: order.amount,
+          currency: order.currency,
+          name: "Demo store",
+          description: "Test Transaction",
+          order_id: order.id,
+          handler: async function (response) {
+            console.log(response);
+            const verify = await fetch("/verify-payment", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(response),
+            });
+
+            if (verify.ok) {
+              const paymentId = response.razorpay_payment_id;
+              window.location.href = `/payment-success?paymentId=${paymentId}`;
+            } else {
+              alert("payment Verification Failed");
+            }
+          },
+          theme: { color: "#3399cc" },
+        };
+
+        var rzp1 = new Razorpay(options);
+        rzp1.open();
+      };
+    </script>
+  </body>
+</html>
